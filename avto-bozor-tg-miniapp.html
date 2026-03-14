@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AvtoBozor — Запчасти Ташкент</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #181c27;
+    --bg3: #1f2536;
+    --card: #1a1f2e;
+    --border: #2a3145;
+    --accent: #ff6b1a;
+    --accent2: #ff8c42;
+    --text: #f0f2f8;
+    --text2: #8b93a7;
+    --text3: #5a6278;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --nav-h: 68px;
+    --header-h: 56px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.5);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow: hidden; }
+  
+  /* ── LAYOUT ── */
+  #app { height: 100vh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  .header { height: var(--header-h); background: var(--bg2); display: flex; align-items: center; padding: 0 16px; gap: 12px; border-bottom: 1px solid var(--border); position: relative; z-index: 10; flex-shrink: 0; }
+  .header-logo { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; white-space: nowrap; }
+  .header-logo span { color: var(--text); }
+  .header-sub { font-size: 11px; color: var(--text3); font-weight: 500; }
+  .header-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .icon-btn { width: 36px; height: 36px; border: none; background: var(--bg3); border-radius: 10px; color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; position: relative; }
+  .cart-badge { position: absolute; top: -4px; right: -4px; background: var(--accent); color: white; font-size: 10px; font-weight: 700; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg2); }
+  
+  .page { flex: 1; overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; padding-bottom: var(--nav-h); display: none; }
+  .page.active { display: block; }
+  
+  /* ── BOTTOM NAV ── */
+  .bottom-nav { height: var(--nav-h); background: var(--bg2); border-top: 1px solid var(--border); display: flex; position: absolute; bottom: 0; left: 0; right: 0; z-index: 100; }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 8px 4px; transition: all 0.15s; position: relative; }
+  .nav-item .nav-icon { font-size: 22px; transition: transform 0.15s; }
+  .nav-item .nav-label { font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 0.3px; transition: color 0.15s; }
+  .nav-item.active .nav-icon { transform: scale(1.1); }
+  .nav-item.active .nav-label { color: var(--accent); }
+  .nav-dot { width: 4px; height: 4px; background: var(--accent); border-radius: 50%; position: absolute; top: 6px; opacity: 0; transition: opacity 0.15s; }
+  .nav-item.active .nav-dot { opacity: 1; }
+  .nav-badge { position: absolute; top: 4px; right: calc(50% - 16px); background: var(--accent); color: white; font-size: 9px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0 3px; }
+
+  /* ── SEARCH ── */
+  .search-wrap { padding: 12px 16px; position: sticky; top: 0; background: var(--bg); z-index: 5; }
+  .search-box { background: var(--bg3); border: 1.5px solid var(--border); border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 44px; transition: border-color 0.2s; }
+  .search-box:focus-within { border-color: var(--accent); }
+  .search-box input { flex: 1; background: none; border: none; outline: none; color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif; }
+  .search-box input::placeholder { color: var(--text3); }
+  
+  /* ── CATEGORIES ── */
+  .cats-scroll { display: flex; gap: 8px; padding: 0 16px 16px; overflow-x: auto; scrollbar-width: none; }
+  .cats-scroll::-webkit-scrollbar { display: none; }
+  .cat-chip { flex-shrink: 0; padding: 7px 14px; background: var(--bg3); border: 1.5px solid var(--border); border-radius: 20px; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .cat-chip.active { background: var(--accent); border-color: var(--accent); color: white; font-weight: 600; }
+  
+  /* ── SECTION ── */
+  .section-title { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; padding: 0 16px 12px; letter-spacing: 0.3px; }
+  .section-title span { color: var(--accent); }
+  
+  /* ── PRODUCT GRID ── */
+  .product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 0 16px 16px; }
+  .product-card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: transform 0.15s, border-color 0.15s; active:scale-0.98; }
+  .product-card:active { transform: scale(0.97); border-color: var(--accent); }
+  .product-img-wrap { aspect-ratio: 1; background: var(--bg3); overflow: hidden; position: relative; }
+  .product-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
+  .product-card:active .product-img-wrap img { transform: scale(1.04); }
+  .product-badge { position: absolute; top: 8px; left: 8px; background: var(--accent); color: white; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; letter-spacing: 0.5px; }
+  .product-badge.sale { background: var(--red); }
+  .product-badge.new { background: var(--blue); }
+  .product-info { padding: 10px 10px 12px; }
+  .product-brand { font-size: 10px; font-weight: 600; color: var(--accent); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 3px; }
+  .product-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; margin-bottom: 8px; }
+  .product-price { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); }
+  .product-price-old { font-size: 11px; color: var(--text3); text-decoration: line-through; margin-left: 5px; font-family: 'DM Sans'; font-weight: 400; }
+  .product-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .product-compat { font-size: 10px; color: var(--text3); }
+  .add-btn-sm { width: 28px; height: 28px; background: var(--accent); border-radius: 8px; border: none; color: white; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s; flex-shrink: 0; }
+  .add-btn-sm:active { background: var(--accent2); }
+  .add-btn-sm.in-cart { background: var(--green); }
+  
+  /* ── PROMO BANNER ── */
+  .promo-scroll { display: flex; gap: 12px; padding: 4px 16px 16px; overflow-x: auto; scrollbar-width: none; }
+  .promo-scroll::-webkit-scrollbar { display: none; }
+  .promo-card { flex-shrink: 0; width: 280px; height: 130px; border-radius: var(--radius); background: linear-gradient(135deg, #1a2a1a 0%, #0d1a0d 100%); border: 1.5px solid #2a4a2a; display: flex; align-items: center; padding: 16px; gap: 16px; cursor: pointer; }
+  .promo-card.orange { background: linear-gradient(135deg, #2a1a0a 0%, #1a0d00 100%); border-color: #4a2a0a; }
+  .promo-card.blue { background: linear-gradient(135deg, #0a1a2a 0%, #00060d 100%); border-color: #0a2a4a; }
+  .promo-emoji { font-size: 48px; }
+  .promo-text h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); }
+  .promo-text p { font-size: 12px; color: var(--text2); margin-top: 4px; }
+  .promo-tag { display: inline-block; background: var(--accent); color: white; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-top: 6px; }
+  
+  /* ── PRODUCT DETAIL ── */
+  #detail-page { display: none; position: absolute; inset: 0; background: var(--bg); z-index: 50; flex-direction: column; overflow-y: auto; padding-bottom: 80px; }
+  #detail-page.open { display: flex; }
+  .detail-header { display: flex; align-items: center; padding: 12px 16px; gap: 10px; background: var(--bg); position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--border); }
+  .back-btn { width: 36px; height: 36px; background: var(--bg3); border: none; border-radius: 10px; color: var(--text); font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .detail-title-sm { font-size: 15px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  
+  .img-carousel { position: relative; background: var(--bg2); aspect-ratio: 1; overflow: hidden; }
+  .carousel-track { display: flex; transition: transform 0.3s ease; height: 100%; }
+  .carousel-slide { flex-shrink: 0; width: 100%; height: 100%; }
+  .carousel-slide img { width: 100%; height: 100%; object-fit: cover; }
+  .carousel-dots { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+  .dot { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.35); transition: all 0.2s; cursor: pointer; }
+  .dot.active { background: white; width: 18px; }
+  .carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.5); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; }
+  .carousel-arrow.left { left: 10px; }
+  .carousel-arrow.right { right: 10px; }
+  
+  .detail-body { padding: 16px; }
+  .detail-brand { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; }
+  .detail-name { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 700; color: var(--text); margin: 4px 0; line-height: 1.2; }
+  .detail-price-row { display: flex; align-items: baseline; gap: 10px; margin: 12px 0; }
+  .detail-price { font-family: 'Barlow Condensed', sans-serif; font-size: 32px; font-weight: 800; color: var(--text); }
+  .detail-price-old { font-size: 16px; color: var(--text3); text-decoration: line-through; }
+  .detail-price-save { font-size: 12px; font-weight: 700; color: var(--green); background: rgba(34,197,94,0.1); padding: 2px 8px; border-radius: 6px; }
+  
+  .compat-box { background: var(--bg3); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin: 12px 0; }
+  .compat-title { font-size: 11px; font-weight: 700; color: var(--text2); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 8px; }
+  .compat-cars { display: flex; flex-wrap: wrap; gap: 6px; }
+  .compat-tag { background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; font-size: 12px; color: var(--text2); }
+  
+  .detail-specs { margin: 12px 0; }
+  .spec-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .spec-row:last-child { border-bottom: none; }
+  .spec-label { font-size: 13px; color: var(--text2); }
+  .spec-val { font-size: 13px; font-weight: 600; color: var(--text); text-align: right; }
+  
+  .detail-desc { font-size: 14px; color: var(--text2); line-height: 1.6; margin: 12px 0; }
+  
+  .detail-footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg2); border-top: 1px solid var(--border); padding: 12px 16px; display: flex; gap: 10px; align-items: center; }
+  .qty-ctrl { display: flex; align-items: center; gap: 0; background: var(--bg3); border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .qty-btn { width: 36px; height: 44px; background: none; border: none; color: var(--text); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .qty-btn:active { background: var(--border); }
+  .qty-num { width: 32px; text-align: center; font-size: 15px; font-weight: 600; color: var(--text); }
+  .add-cart-btn { flex: 1; height: 44px; background: var(--accent); border: none; border-radius: 12px; color: white; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'DM Sans'; transition: background 0.15s; }
+  .add-cart-btn:active { background: var(--accent2); }
+  .add-cart-btn.in-cart { background: var(--green); }
+  
+  /* ── CART PAGE ── */
+  .cart-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 32px; gap: 12px; text-align: center; }
+  .cart-empty-icon { font-size: 56px; opacity: 0.4; }
+  .cart-empty h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; color: var(--text2); }
+  .cart-empty p { font-size: 14px; color: var(--text3); }
+  
+  .cart-items { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .cart-item { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); display: flex; gap: 12px; padding: 12px; align-items: center; }
+  .cart-item-img { width: 64px; height: 64px; border-radius: var(--radius-sm); overflow: hidden; flex-shrink: 0; background: var(--bg3); }
+  .cart-item-img img { width: 100%; height: 100%; object-fit: cover; }
+  .cart-item-info { flex: 1; min-width: 0; }
+  .cart-item-brand { font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: 0.8px; text-transform: uppercase; }
+  .cart-item-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0; }
+  .cart-item-price { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); }
+  .cart-item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .cart-qty-ctrl { display: flex; align-items: center; gap: 0; background: var(--bg3); border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .cqb { width: 28px; height: 28px; background: none; border: none; color: var(--text); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .cqb:active { background: var(--border); }
+  .cqn { width: 24px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text); }
+  .del-btn { background: none; border: none; color: var(--text3); font-size: 18px; cursor: pointer; padding: 2px; }
+  
+  .cart-summary { margin: 0 16px 16px; background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .summary-row { display: flex; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--text2); }
+  .summary-row.total { border-bottom: none; font-weight: 700; font-size: 16px; color: var(--text); }
+  .summary-row.total .val { color: var(--accent); font-family: 'Barlow Condensed', sans-serif; font-size: 20px; }
+  
+  .checkout-btn { margin: 0 16px; height: 50px; background: var(--accent); border: none; border-radius: 14px; color: white; font-size: 16px; font-weight: 700; width: calc(100% - 32px); cursor: pointer; font-family: 'DM Sans'; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s; }
+  .checkout-btn:active { background: var(--accent2); }
+  
+  /* ── ORDERS PAGE ── */
+  .orders-list { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .order-card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; }
+  .order-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .order-id { font-size: 13px; font-weight: 700; color: var(--text); }
+  .order-status { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 6px; }
+  .order-status.processing { background: rgba(251,191,36,0.15); color: #fbbf24; }
+  .order-status.delivered { background: rgba(34,197,94,0.15); color: var(--green); }
+  .order-status.shipped { background: rgba(59,130,246,0.15); color: var(--blue); }
+  .order-items-count { font-size: 12px; color: var(--text3); }
+  .order-price { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); }
+  .order-date { font-size: 11px; color: var(--text3); margin-top: 6px; }
+  
+  /* ── PROFILE PAGE ── */
+  .profile-header { padding: 24px 16px 16px; display: flex; align-items: center; gap: 16px; }
+  .profile-avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #ff4000); display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+  .profile-name { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; }
+  .profile-phone { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .menu-list { margin: 0 16px; background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .menu-item { display: flex; align-items: center; gap: 12px; padding: 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .menu-label { font-size: 14px; font-weight: 500; flex: 1; }
+  .menu-arrow { color: var(--text3); font-size: 18px; }
+  .menu-section { padding: 16px 16px 8px; font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
+  
+  /* ── TOAST ── */
+  #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-20px); background: var(--green); color: white; padding: 10px 20px; border-radius: 20px; font-size: 14px; font-weight: 600; z-index: 999; opacity: 0; transition: all 0.3s; white-space: nowrap; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  
+  /* ── ANIMATIONS ── */
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .product-card { animation: slideUp 0.3s ease forwards; }
+  
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 0; }
+
+  /* Hero stats */
+  .hero-stats { display: flex; gap: 0; padding: 0 16px 16px; }
+  .stat-box { flex: 1; background: var(--bg3); border: 1.5px solid var(--border); padding: 12px; }
+  .stat-box:first-child { border-radius: 12px 0 0 12px; border-right: none; }
+  .stat-box:last-child { border-radius: 0 12px 12px 0; border-left: none; }
+  .stat-box:not(:first-child):not(:last-child) { border-left: none; }
+  .stat-num { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); }
+  .stat-lbl { font-size: 10px; color: var(--text3); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <div class="header-logo">AVTO<span>BOZOR</span></div>
+      <div class="header-sub">Запчасти · Toshkent</div>
+    </div>
+    <div class="header-right">
+      <button class="icon-btn" onclick="showPage('search')">🔍</button>
+      <button class="icon-btn" onclick="showPage('cart')">
+        🛒
+        <span class="cart-badge" id="cart-badge" style="display:none">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- HOME PAGE -->
+  <div class="page active" id="page-home">
+    <!-- Promo -->
+    <div style="padding:14px 16px 0">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">🔥 Акции дня</div>
+    </div>
+    <div class="promo-scroll">
+      <div class="promo-card orange">
+        <div class="promo-emoji">🛢️</div>
+        <div class="promo-text">
+          <h3>Масло + Фильтр</h3>
+          <p>Скидка на комплект для Cobalt</p>
+          <div class="promo-tag">−20%</div>
+        </div>
+      </div>
+      <div class="promo-card blue">
+        <div class="promo-emoji">⚡</div>
+        <div class="promo-text">
+          <h3>Свечи NGK</h3>
+          <p>Оригинал. Доставка за 2 часа</p>
+          <div class="promo-tag" style="background:var(--blue)">Новинка</div>
+        </div>
+      </div>
+      <div class="promo-card">
+        <div class="promo-emoji">🔧</div>
+        <div class="promo-text">
+          <h3>Тормоза</h3>
+          <p>Колодки + диски комплектом</p>
+          <div class="promo-tag" style="background:var(--green)">−15%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="hero-stats">
+      <div class="stat-box">
+        <div class="stat-num">10K+</div>
+        <div class="stat-lbl">Запчастей</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">2ч</div>
+        <div class="stat-lbl">Доставка</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">100%</div>
+        <div class="stat-lbl">Оригинал</div>
+      </div>
+    </div>
+
+    <!-- Categories -->
+    <div class="cats-scroll">
+      <div class="cat-chip active" onclick="filterCat(this,'all')">Все</div>
+      <div class="cat-chip" onclick="filterCat(this,'engine')">🔧 Двигатель</div>
+      <div class="cat-chip" onclick="filterCat(this,'brakes')">🛑 Тормоза</div>
+      <div class="cat-chip" onclick="filterCat(this,'electrical')">⚡ Электро</div>
+      <div class="cat-chip" onclick="filterCat(this,'suspension')">🔩 Подвеска</div>
+      <div class="cat-chip" onclick="filterCat(this,'drivetrain')">⚙️ Трансмиссия</div>
+    </div>
+
+    <!-- Products -->
+    <div class="section-title">Популярные <span>запчасти</span></div>
+    <div class="product-grid" id="product-grid"></div>
+  </div>
+
+  <!-- SEARCH PAGE -->
+  <div class="page" id="page-search">
+    <div class="search-wrap" style="padding-top:16px">
+      <div class="search-box">
+        <span style="font-size:18px">🔍</span>
+        <input type="text" id="search-input" placeholder="Поиск: Cobalt, масло, фильтр..." oninput="doSearch(this.value)" autofocus>
+        <span style="color:var(--text3);cursor:pointer;font-size:18px" onclick="clearSearch()">✕</span>
+      </div>
+    </div>
+    <div style="padding:0 16px 12px;font-size:12px;color:var(--text3)">Популярные запросы:</div>
+    <div class="cats-scroll" style="padding-top:0;margin-top:-4px">
+      <div class="cat-chip" onclick="quickSearch('масло')">Масло</div>
+      <div class="cat-chip" onclick="quickSearch('фильтр')">Фильтр</div>
+      <div class="cat-chip" onclick="quickSearch('свечи')">Свечи</div>
+      <div class="cat-chip" onclick="quickSearch('cobalt')">Cobalt</div>
+      <div class="cat-chip" onclick="quickSearch('аккумулятор')">Аккумулятор</div>
+      <div class="cat-chip" onclick="quickSearch('тормоз')">Тормоза</div>
+    </div>
+    <div class="product-grid" id="search-grid" style="padding-top:8px"></div>
+  </div>
+
+  <!-- CART PAGE -->
+  <div class="page" id="page-cart">
+    <div style="padding:16px 16px 0;font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800">🛒 Корзина</div>
+    <div id="cart-content"></div>
+  </div>
+
+  <!-- ORDERS PAGE -->
+  <div class="page" id="page-orders">
+    <div style="padding:16px 16px 0;font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800">📦 Мои заказы</div>
+    <div class="orders-list">
+      <div class="order-card">
+        <div class="order-top">
+          <div class="order-id">#TBZ-00241</div>
+          <div class="order-status shipped">В пути 🚚</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="order-items-count">2 товара — Масло + Фильтр</div>
+          <div class="order-price">185,000 сум</div>
+        </div>
+        <div class="order-date">12 марта 2026 · Прибудет сегодня</div>
+      </div>
+      <div class="order-card">
+        <div class="order-top">
+          <div class="order-id">#TBZ-00198</div>
+          <div class="order-status delivered">Доставлено ✅</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="order-items-count">1 товар — Свечи NGK</div>
+          <div class="order-price">68,000 сум</div>
+        </div>
+        <div class="order-date">5 марта 2026</div>
+      </div>
+      <div class="order-card">
+        <div class="order-top">
+          <div class="order-id">#TBZ-00154</div>
+          <div class="order-status delivered">Доставлено ✅</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="order-items-count">3 товара — Тормозной комплект</div>
+          <div class="order-price">420,000 сум</div>
+        </div>
+        <div class="order-date">18 февраля 2026</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE PAGE -->
+  <div class="page" id="page-profile">
+    <div class="profile-header">
+      <div class="profile-avatar">👤</div>
+      <div>
+        <div class="profile-name" id="tg-name">Foydalanuvchi</div>
+        <div class="profile-phone">+998 90 *** ** **</div>
+        <div style="font-size:11px;color:var(--green);margin-top:4px">✓ Верифицирован</div>
+      </div>
+    </div>
+    <div class="menu-section">Профиль</div>
+    <div class="menu-list">
+      <div class="menu-item">
+        <div class="menu-icon" style="background:rgba(255,107,26,0.15)">📦</div>
+        <div class="menu-label">Мои заказы</div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-icon" style="background:rgba(59,130,246,0.15)">📍</div>
+        <div class="menu-label">Адреса доставки</div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-icon" style="background:rgba(34,197,94,0.15)">💳</div>
+        <div class="menu-label">Способы оплаты</div>
+        <div class="menu-arrow">›</div>
+      </div>
+    </div>
+    <div class="menu-section">Настройки</div>
+    <div class="menu-list">
+      <div class="menu-item">
+        <div class="menu-icon" style="background:rgba(161,161,170,0.1)">🔔</div>
+        <div class="menu-label">Уведомления</div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-icon" style="background:rgba(161,161,170,0.1)">🌐</div>
+        <div class="menu-label">Язык — O'zbek / Рус</div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-icon" style="background:rgba(161,161,170,0.1)">⭐</div>
+        <div class="menu-label">Оставить отзыв</div>
+        <div class="menu-arrow">›</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="showPage('home')">
+      <div class="nav-dot"></div>
+      <div class="nav-icon">🏠</div>
+      <div class="nav-label">Главная</div>
+    </div>
+    <div class="nav-item" id="nav-search" onclick="showPage('search')">
+      <div class="nav-dot"></div>
+      <div class="nav-icon">🔍</div>
+      <div class="nav-label">Поиск</div>
+    </div>
+    <div class="nav-item" id="nav-cart" onclick="showPage('cart')">
+      <div class="nav-dot"></div>
+      <div class="nav-icon">🛒</div>
+      <div class="nav-label">Корзина</div>
+      <span class="nav-badge" id="nav-cart-badge" style="display:none">0</span>
+    </div>
+    <div class="nav-item" id="nav-orders" onclick="showPage('orders')">
+      <div class="nav-dot"></div>
+      <div class="nav-icon">📦</div>
+      <div class="nav-label">Заказы</div>
+    </div>
+    <div class="nav-item" id="nav-profile" onclick="showPage('profile')">
+      <div class="nav-dot"></div>
+      <div class="nav-icon">👤</div>
+      <div class="nav-label">Профиль</div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- DETAIL PAGE (overlay) -->
+<div id="detail-page">
+  <div class="detail-header">
+    <button class="back-btn" onclick="closeDetail()">‹</button>
+    <div class="detail-title-sm" id="detail-title-sm">Запчасть</div>
+    <button class="icon-btn" onclick="shareProduct()">↑</button>
+  </div>
+  
+  <div class="img-carousel" id="detail-carousel">
+    <div class="carousel-track" id="carousel-track"></div>
+    <div class="carousel-dots" id="carousel-dots"></div>
+    <button class="carousel-arrow left" onclick="slide(-1)">‹</button>
+    <button class="carousel-arrow right" onclick="slide(1)">›</button>
+  </div>
+  
+  <div class="detail-body">
+    <div class="detail-brand" id="d-brand"></div>
+    <div class="detail-name" id="d-name"></div>
+    <div class="detail-price-row">
+      <div class="detail-price" id="d-price"></div>
+      <div class="detail-price-old" id="d-old"></div>
+      <div class="detail-price-save" id="d-save" style="display:none"></div>
+    </div>
+    
+    <div class="compat-box">
+      <div class="compat-title">Совместимость</div>
+      <div class="compat-cars" id="d-compat"></div>
+    </div>
+    
+    <div class="detail-specs" id="d-specs"></div>
+    <div class="detail-desc" id="d-desc"></div>
+  </div>
+  
+  <div class="detail-footer">
+    <div class="qty-ctrl">
+      <button class="qty-btn" onclick="changeQty(-1)">−</button>
+      <div class="qty-num" id="detail-qty">1</div>
+      <button class="qty-btn" onclick="changeQty(1)">+</button>
+    </div>
+    <button class="add-cart-btn" id="detail-cart-btn" onclick="addFromDetail()">
+      <span>🛒</span> В корзину
+    </button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">✓ Добавлено в корзину</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// TELEGRAM WEB APP INIT
+// ═══════════════════════════════════════════════════════
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#0f1117');
+  tg.setBackgroundColor('#0f1117');
+  const user = tg.initDataUnsafe?.user;
+  if (user) {
+    document.getElementById('tg-name').textContent = user.first_name + (user.last_name ? ' ' + user.last_name : '');
+    document.querySelector('.profile-avatar').textContent = user.first_name?.[0] || '👤';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// PRODUCT DATA — Top 10 most sold auto parts in Tashkent
+// (Chevrolet Cobalt, Nexia, Lacetti, Daewoo Damas dominant)
+// ═══════════════════════════════════════════════════════
+const PRODUCTS = [
+  {
+    id: 1, cat: 'engine',
+    brand: 'MANN-FILTER', name: 'Масляный фильтр W712/83',
+    price: 38000, oldPrice: null,
+    badge: 'ТОП',
+    compat: ['Chevrolet Cobalt', 'Lacetti 1.4/1.6', 'Nexia 3'],
+    specs: [['Артикул','W712/83'],['Страна','Германия'],['OEM','93185674'],['Тип','Spin-On']],
+    desc: 'Оригинальный масляный фильтр MANN. Высокая степень фильтрации 99.5%. Рекомендуем менять каждые 5000 км или раз в сезон.',
+    images: [
+      'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=600&q=80',
+      'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?w=600&q=80',
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80',
+    ]
+  },
+  {
+    id: 2, cat: 'engine',
+    brand: 'MAHLE', name: 'Воздушный фильтр LX1766',
+    price: 45000, oldPrice: 55000,
+    badge: 'СКИДКА',
+    compat: ['Chevrolet Cobalt 1.5', 'Nexia 3 1.5', 'Gentra'],
+    specs: [['Артикул','LX1766'],['Страна','Австрия'],['Форма','Панельный'],['Материал','Бумажный']],
+    desc: 'Качественный воздушный фильтр. Защищает двигатель от пыли и посторонних частиц. Менять каждые 15,000–20,000 км.',
+    images: [
+      'https://images.unsplash.com/photo-1606577924006-27d39b132ae2?w=600&q=80',
+      'https://images.unsplash.com/photo-1620291249543-8f87afc8e9b7?w=600&q=80',
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80',
+    ]
+  },
+  {
+    id: 3, cat: 'brakes',
+    brand: 'REMSA', name: 'Тормозные колодки (передние)',
+    price: 95000, oldPrice: 115000,
+    badge: 'СКИДКА',
+    compat: ['Chevrolet Cobalt', 'Nexia 3', 'Lacetti'],
+    specs: [['Артикул','0839.12'],['Страна','Испания'],['Позиция','Передние'],['Тип','Дисковые']],
+    desc: 'Высококачественные тормозные колодки. Обеспечивают надёжное торможение в любых условиях. Комплект 4 шт.',
+    images: [
+      'https://images.unsplash.com/photo-1600712736623-60ecb3c4cca2?w=600&q=80',
+      'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=600&q=80',
+      'https://images.unsplash.com/photo-1615906655593-ad0386982a0f?w=600&q=80',
+    ]
+  },
+  {
+    id: 4, cat: 'electrical',
+    brand: 'NGK', name: 'Свечи зажигания BKR6E (4шт)',
+    price: 68000, oldPrice: null,
+    badge: 'ТОП',
+    compat: ['Chevrolet Cobalt 1.5', 'Lacetti 1.4', 'Nexia 1.5', 'Gentra'],
+    specs: [['Артикул','BKR6E'],['Страна','Япония'],['Зазор','0.8 мм'],['Тип','Никелевые']],
+    desc: 'Оригинальные свечи NGK — №1 в мире. Стабильное воспламенение, экономия топлива до 5%. Рекомендуем менять каждые 20,000 км.',
+    images: [
+      'https://images.unsplash.com/photo-1542282088-fe8426682b8f?w=600&q=80',
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80',
+      'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?w=600&q=80',
+    ]
+  },
+  {
+    id: 5, cat: 'engine',
+    brand: 'GATES', name: 'Комплект ГРМ (ремень + ролики)',
+    price: 185000, oldPrice: 220000,
+    badge: 'СКИДКА',
+    compat: ['Chevrolet Lacetti 1.4/1.6', 'Nexia 2', 'Nubira'],
+    specs: [['Артикул','K015545XS'],['Страна','Бельгия'],['Зубьев','111'],['Комплект','3 детали']],
+    desc: 'Полный комплект ГРМ: ремень + натяжной ролик + направляющий ролик. Менять каждые 60,000 км или 4 года.',
+    images: [
+      'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?w=600&q=80',
+      'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=600&q=80',
+      'https://images.unsplash.com/photo-1542282088-fe8426682b8f?w=600&q=80',
+    ]
+  },
+  {
+    id: 6, cat: 'suspension',
+    brand: 'SACHS', name: 'Амортизатор передний (1шт)',
+    price: 210000, oldPrice: null,
+    badge: null,
+    compat: ['Chevrolet Cobalt', 'Nexia 3', 'Ravon R4'],
+    specs: [['Артикул','313585'],['Страна','Германия'],['Тип','Газомасляный'],['Позиция','Передний']],
+    desc: 'Газомасляный амортизатор SACHS. Улучшенная управляемость и комфорт. Ресурс 100,000+ км.',
+    images: [
+      'https://images.unsplash.com/photo-1615906655593-ad0386982a0f?w=600&q=80',
+      'https://images.unsplash.com/photo-1600712736623-60ecb3c4cca2?w=600&q=80',
+      'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?w=600&q=80',
+    ]
+  },
+  {
+    id: 7, cat: 'electrical',
+    brand: 'VARTA', name: 'Аккумулятор Blue Dynamic 60Ah',
+    price: 680000, oldPrice: 750000,
+    badge: 'СКИДКА',
+    compat: ['Chevrolet Cobalt', 'Lacetti', 'Nexia', 'Damas', 'Matiz'],
+    specs: [['Артикул','D59'],['Ёмкость','60 Ач'],['Ток холод.','540 А'],['Гарантия','2 года']],
+    desc: 'Надёжный аккумулятор VARTA для климата Ташкента. Отличная производительность при +45°C летом. Бесплатная установка.',
+    images: [
+      'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?w=600&q=80',
+      'https://images.unsplash.com/photo-1542282088-fe8426682b8f?w=600&q=80',
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80',
+    ]
+  },
+  {
+    id: 8, cat: 'drivetrain',
+    brand: 'VALEO', name: 'Комплект сцепления (диск+корзина)',
+    price: 420000, oldPrice: 490000,
+    badge: 'СКИДКА',
+    compat: ['Chevrolet Cobalt 1.5', 'Nexia 3 MT', 'Lacetti'],
+    specs: [['Артикул','826519'],['Страна','Франция'],['Диаметр','215 мм'],['Комплект','2 детали']],
+    desc: 'Комплект сцепления VALEO. Плавное включение, долговечность 150,000+ км при правильной эксплуатации.',
+    images: [
+      'https://images.unsplash.com/photo-1620291249543-8f87afc8e9b7?w=600&q=80',
+      'https://images.unsplash.com/photo-1606577924006-27d39b132ae2?w=600&q=80',
+      'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?w=600&q=80',
+    ]
+  },
+  {
+    id: 9, cat: 'electrical',
+    brand: 'BOSCH', name: 'Лампа H4 12V 100/90W (2шт)',
+    price: 42000, oldPrice: null,
+    badge: 'НОВИНКА',
+    compat: ['Chevrolet Lacetti', 'Nexia 2/3', 'Daewoo Damas', 'Matiz'],
+    specs: [['Артикул','1987301002'],['Напряжение','12V'],['Мощность','100/90W'],['Цоколь','P43t']],
+    desc: 'Яркие галогенные лампы BOSCH. На 30% ярче стандартных. Улучшенная видимость на дорогах Ташкента.',
+    images: [
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80',
+      'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?w=600&q=80',
+      'https://images.unsplash.com/photo-1542282088-fe8426682b8f?w=600&q=80',
+    ]
+  },
+  {
+    id: 10, cat: 'engine',
+    brand: 'MOBIL 1', name: 'Моторное масло 5W-30 4л',
+    price: 147000, oldPrice: 165000,
+    badge: 'ТОП',
+    compat: ['Chevrolet Cobalt', 'Nexia 3', 'Lacetti', 'Gentra', 'Damas'],
+    specs: [['Вязкость','5W-30'],['Объём','4 л'],['Стандарт','API SN/CF'],['Тип','Синтетика']],
+    desc: 'Полностью синтетическое масло Mobil 1. Защита двигателя при +45°C летом и -15°C зимой. Менять каждые 8,000–10,000 км.',
+    images: [
+      'https://images.unsplash.com/photo-1610824625002-4b4b4b4b4b4b?w=600&q=80',
+      'https://images.unsplash.com/photo-1606577924006-27d39b132ae2?w=600&q=80',
+      'https://images.unsplash.com/photo-1620291249543-8f87afc8e9b7?w=600&q=80',
+    ]
+  },
+];
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let cart = {}; // { productId: qty }
+let currentDetailId = null;
+let detailQty = 1;
+let carouselIdx = 0;
+let currentCat = 'all';
+
+// ═══════════════════════════════════════════════════════
+// FORMAT
+// ═══════════════════════════════════════════════════════
+function fmtPrice(n) {
+  return n.toLocaleString('ru-RU') + ' сум';
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════
+function renderGrid(container, products) {
+  container.innerHTML = '';
+  products.forEach((p, i) => {
+    const inCart = cart[p.id] > 0;
+    const discount = p.oldPrice ? Math.round((1 - p.price/p.oldPrice)*100) : 0;
+    container.innerHTML += `
+      <div class="product-card" onclick="openDetail(${p.id})" style="animation-delay:${i*0.05}s">
+        <div class="product-img-wrap">
+          <img src="${p.images[0]}" alt="${p.name}" loading="lazy">
+          ${p.badge ? `<div class="product-badge ${p.badge==='СКИДКА'?'sale':p.badge==='НОВИНКА'?'new':''}">${p.badge}</div>` : ''}
+        </div>
+        <div class="product-info">
+          <div class="product-brand">${p.brand}</div>
+          <div class="product-name">${p.name}</div>
+          <div class="product-footer">
+            <div>
+              <span class="product-price">${fmtPrice(p.price)}</span>
+              ${p.oldPrice ? `<span class="product-price-old">${fmtPrice(p.oldPrice)}</span>` : ''}
+            </div>
+            <button class="add-btn-sm ${inCart?'in-cart':''}" onclick="quickAdd(event,${p.id})">${inCart?'✓':'+'}</button>
+          </div>
+        </div>
+      </div>`;
+  });
+}
+
+function renderHome() {
+  const products = currentCat === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.cat === currentCat);
+  renderGrid(document.getElementById('product-grid'), products);
+}
+
+function filterCat(el, cat) {
+  document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  currentCat = cat;
+  renderHome();
+}
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name)?.classList.add('active');
+  document.getElementById('nav-' + name)?.classList.add('active');
+  if (name === 'cart') renderCart();
+  if (name === 'search') setTimeout(() => document.getElementById('search-input').focus(), 100);
+}
+
+// ═══════════════════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════════════════
+function doSearch(q) {
+  const grid = document.getElementById('search-grid');
+  if (!q.trim()) { grid.innerHTML = ''; return; }
+  const lower = q.toLowerCase();
+  const results = PRODUCTS.filter(p =>
+    p.name.toLowerCase().includes(lower) ||
+    p.brand.toLowerCase().includes(lower) ||
+    p.compat.some(c => c.toLowerCase().includes(lower)) ||
+    p.cat.includes(lower)
+  );
+  renderGrid(grid, results);
+}
+function quickSearch(q) {
+  document.getElementById('search-input').value = q;
+  doSearch(q);
+}
+function clearSearch() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-grid').innerHTML = '';
+}
+
+// ═══════════════════════════════════════════════════════
+// DETAIL
+// ═══════════════════════════════════════════════════════
+function openDetail(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  if (!p) return;
+  currentDetailId = id;
+  detailQty = 1;
+  carouselIdx = 0;
+  document.getElementById('detail-qty').textContent = 1;
+
+  document.getElementById('detail-title-sm').textContent = p.name;
+  document.getElementById('d-brand').textContent = p.brand;
+  document.getElementById('d-name').textContent = p.name;
+  document.getElementById('d-price').textContent = fmtPrice(p.price);
+  
+  const oldEl = document.getElementById('d-old');
+  const saveEl = document.getElementById('d-save');
+  if (p.oldPrice) {
+    oldEl.textContent = fmtPrice(p.oldPrice);
+    const pct = Math.round((1 - p.price/p.oldPrice)*100);
+    saveEl.textContent = '−' + pct + '%';
+    saveEl.style.display = 'flex';
+  } else {
+    oldEl.textContent = '';
+    saveEl.style.display = 'none';
+  }
+
+  // Carousel
+  const track = document.getElementById('carousel-track');
+  const dots = document.getElementById('carousel-dots');
+  track.innerHTML = p.images.map(img => `
+    <div class="carousel-slide"><img src="${img}" alt="${p.name}"></div>
+  `).join('');
+  dots.innerHTML = p.images.map((_, i) => `
+    <div class="dot ${i===0?'active':''}" onclick="goSlide(${i})"></div>
+  `).join('');
+
+  // Compat
+  document.getElementById('d-compat').innerHTML = p.compat.map(c =>
+    `<div class="compat-tag">${c}</div>`).join('');
+
+  // Specs
+  document.getElementById('d-specs').innerHTML = p.specs.map(([l,v]) =>
+    `<div class="spec-row"><div class="spec-label">${l}</div><div class="spec-val">${v}</div></div>`).join('');
+  
+  document.getElementById('d-desc').textContent = p.desc;
+  
+  updateDetailBtn();
+  document.getElementById('detail-page').classList.add('open');
+  if (tg) tg.BackButton.show();
+}
+
+function closeDetail() {
+  document.getElementById('detail-page').classList.remove('open');
+  if (tg) tg.BackButton.hide();
+  renderHome();
+}
+
+function slide(dir) {
+  const p = PRODUCTS.find(x => x.id === currentDetailId);
+  if (!p) return;
+  carouselIdx = (carouselIdx + dir + p.images.length) % p.images.length;
+  goSlide(carouselIdx);
+}
+function goSlide(i) {
+  carouselIdx = i;
+  document.getElementById('carousel-track').style.transform = `translateX(-${i*100}%)`;
+  document.querySelectorAll('.dot').forEach((d,j) => d.classList.toggle('active', j===i));
+}
+
+function changeQty(d) {
+  detailQty = Math.max(1, Math.min(99, detailQty + d));
+  document.getElementById('detail-qty').textContent = detailQty;
+}
+
+function addFromDetail() {
+  if (!currentDetailId) return;
+  cart[currentDetailId] = (cart[currentDetailId] || 0) + detailQty;
+  updateCartBadge();
+  updateDetailBtn();
+  showToast('✓ Добавлено ' + detailQty + ' шт.');
+}
+
+function updateDetailBtn() {
+  const btn = document.getElementById('detail-cart-btn');
+  const inCart = cart[currentDetailId] > 0;
+  btn.className = 'add-cart-btn' + (inCart ? ' in-cart' : '');
+  btn.innerHTML = inCart
+    ? `<span>✓</span> В корзине (${cart[currentDetailId]} шт.)`
+    : `<span>🛒</span> В корзину`;
+}
+
+// ═══════════════════════════════════════════════════════
+// CART
+// ═══════════════════════════════════════════════════════
+function quickAdd(e, id) {
+  e.stopPropagation();
+  cart[id] = (cart[id] || 0) + 1;
+  updateCartBadge();
+  renderHome();
+  showToast('✓ Добавлено в корзину');
+}
+
+function updateCartBadge() {
+  const total = Object.values(cart).reduce((a,b) => a+b, 0);
+  const badge = document.getElementById('cart-badge');
+  const navBadge = document.getElementById('nav-cart-badge');
+  if (total > 0) {
+    badge.style.display = 'flex'; badge.textContent = total;
+    navBadge.style.display = 'flex'; navBadge.textContent = total;
+  } else {
+    badge.style.display = 'none';
+    navBadge.style.display = 'none';
+  }
+}
+
+function renderCart() {
+  const container = document.getElementById('cart-content');
+  const items = Object.entries(cart).filter(([,v]) => v > 0);
+  if (!items.length) {
+    container.innerHTML = `
+      <div class="cart-empty">
+        <div class="cart-empty-icon">🛒</div>
+        <h3>Корзина пуста</h3>
+        <p>Добавьте запчасти из каталога</p>
+      </div>`;
+    return;
+  }
+  let subtotal = 0;
+  let itemsHtml = '';
+  items.forEach(([id, qty]) => {
+    const p = PRODUCTS.find(x => x.id == id);
+    if (!p) return;
+    subtotal += p.price * qty;
+    itemsHtml += `
+      <div class="cart-item">
+        <div class="cart-item-img"><img src="${p.images[0]}" alt="${p.name}"></div>
+        <div class="cart-item-info">
+          <div class="cart-item-brand">${p.brand}</div>
+          <div class="cart-item-name">${p.name}</div>
+          <div class="cart-item-price">${fmtPrice(p.price * qty)}</div>
+        </div>
+        <div class="cart-item-right">
+          <button class="del-btn" onclick="removeItem(${id})">🗑</button>
+          <div class="cart-qty-ctrl">
+            <button class="cqb" onclick="cartQty(${id},-1)">−</button>
+            <div class="cqn">${qty}</div>
+            <button class="cqb" onclick="cartQty(${id},1)">+</button>
+          </div>
+        </div>
+      </div>`;
+  });
+  const delivery = subtotal > 300000 ? 0 : 15000;
+  const total = subtotal + delivery;
+  container.innerHTML = `
+    <div class="cart-items">${itemsHtml}</div>
+    <div class="cart-summary">
+      <div class="summary-row"><span>Товаров</span><span>${items.length} шт.</span></div>
+      <div class="summary-row"><span>Подытог</span><span>${fmtPrice(subtotal)}</span></div>
+      <div class="summary-row"><span>Доставка</span><span style="color:${delivery?'inherit':'var(--green)'}">${delivery ? fmtPrice(delivery) : 'Бесплатно 🎉'}</span></div>
+      <div class="summary-row total"><span>Итого</span><span class="val">${fmtPrice(total)}</span></div>
+    </div>
+    <button class="checkout-btn" onclick="checkout()">
+      ✅ Оформить заказ — ${fmtPrice(total)}
+    </button>
+    <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:10px;padding-bottom:4px">
+      🔒 Оплата через Payme, Click или наличными
+    </div>`;
+}
+
+function cartQty(id, d) {
+  cart[id] = Math.max(0, (cart[id] || 0) + d);
+  if (cart[id] === 0) delete cart[id];
+  updateCartBadge();
+  renderCart();
+}
+function removeItem(id) {
+  delete cart[id];
+  updateCartBadge();
+  renderCart();
+}
+
+function checkout() {
+  if (tg) {
+    const items = Object.entries(cart).map(([id, qty]) => {
+      const p = PRODUCTS.find(x => x.id == id);
+      return `${p.name} x${qty}`;
+    }).join('\n');
+    tg.sendData(JSON.stringify({
+      action: 'checkout',
+      items: Object.entries(cart).map(([id, qty]) => ({id: +id, qty})),
+      total: Object.entries(cart).reduce((s,[id,qty]) => {
+        const p = PRODUCTS.find(x => x.id == id);
+        return s + p.price * qty;
+      }, 0)
+    }));
+  } else {
+    alert('✅ Заказ оформлен!\nСпасибо! Мы свяжемся с вами в Telegram.');
+    cart = {};
+    updateCartBadge();
+    renderCart();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ═══════════════════════════════════════════════════════
+// SHARE
+// ═══════════════════════════════════════════════════════
+function shareProduct() {
+  if (tg) {
+    const p = PRODUCTS.find(x => x.id === currentDetailId);
+    tg.switchInlineQuery(p?.name || '');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// TG BACK BUTTON
+// ═══════════════════════════════════════════════════════
+if (tg) {
+  tg.BackButton.onClick(() => {
+    if (document.getElementById('detail-page').classList.contains('open')) {
+      closeDetail();
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+renderHome();
+</script>
+</body>
+</html>
